@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>YT Brangkas Monitor — Mobile-First Channel &amp; Email Vault</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        bgdark: '#0b0f19',
+                        carddark: '#111827',
+                    }
+                }
+            }
+        };
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <style>
+        body {
+            background-color: #0b0f19;
+            color: #f3f4f6;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.14) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(239, 68, 68, 0.11) 0px, transparent 45%),
+                radial-gradient(at 50% 100%, rgba(139, 92, 246, 0.09) 0px, transparent 50%);
+            background-attachment: fixed;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .vault-card {
+            background-color: #111827;
+            border: 1px solid #1f2937;
+        }
+        .vault-card-interactive:hover {
+            border-color: rgba(59, 130, 246, 0.45);
+        }
+        .email-group-header {
+            background: linear-gradient(135deg, rgba(17, 24, 39, 0.98) 0%, rgba(30, 41, 59, 0.72) 100%);
+            border: 1px solid rgba(59, 130, 246, 0.25);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(59, 130, 246, 0.45);
+            border-radius: 9999px;
+        }
+        .animate-fade {
+            animation: fadeIn 0.22s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .touch-btn {
+            min-height: 40px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-blue-500/30 selection:text-blue-100">
+
+    <!-- HEADER STICKY MOBILE-FIRST -->
+    <header class="sticky top-0 z-30 bg-[#0b0f19]/92 backdrop-blur-md border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3">
+            <!-- Baris Atas: Brand + Tombol Tambah -->
+            <div class="flex items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/40 flex items-center justify-center text-red-500 shrink-0 shadow-lg shadow-red-500/10">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white truncate">YT Brangkas</h1>
+                            <span id="apiStatusBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
+                                Demo
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 truncate">Pantau Email &amp; Channel YouTube</p>
+                    </div>
+                </div>
+
+                <button type="button" onclick="openAddChannelModal()" class="touch-btn px-3.5 sm:px-4 rounded-xl text-xs font-bold bg-red-500 hover:bg-red-600 active:scale-[0.98] text-white shadow-lg shadow-red-500/25 flex items-center gap-1.5 transition cursor-pointer shrink-0">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Tambah</span>
+                </button>
+            </div>
+
+            <!-- Baris Bawah: Aksi Cepat Scrollable di HP -->
+            <div class="flex items-center gap-2 mt-2.5 overflow-x-auto no-scrollbar pb-0.5">
+                <button type="button" onclick="openApiModal()" class="touch-btn px-3 rounded-xl text-xs font-semibold bg-[#111827] hover:bg-slate-800 text-slate-200 border border-slate-700/80 flex items-center gap-1.5 shrink-0 cursor-pointer transition">
+                    <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-400"></i> API Key
+                </button>
+                <button type="button" id="btnRefreshAll" onclick="refreshAllChannels()" class="touch-btn px-3 rounded-xl text-xs font-semibold bg-blue-600/15 hover:bg-blue-600/25 text-blue-300 border border-blue-500/30 flex items-center gap-1.5 shrink-0 cursor-pointer transition">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Semua
+                </button>
+                <button type="button" onclick="exportJSON()" class="touch-btn px-3 rounded-xl text-xs font-semibold bg-[#111827] hover:bg-slate-800 text-slate-200 border border-slate-700/80 flex items-center gap-1.5 shrink-0 cursor-pointer transition">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i> JSON
+                </button>
+                <label class="touch-btn px-3 rounded-xl text-xs font-semibold bg-[#111827] hover:bg-slate-800 text-slate-200 border border-slate-700/80 flex items-center gap-1.5 shrink-0 cursor-pointer transition">
+                    <i data-lucide="upload" class="w-3.5 h-3.5 text-blue-400"></i> Import
+                    <input type="file" accept=".json" class="hidden" onchange="importJSON(event)">
+                </label>
+                <button type="button" onclick="exportCSV()" class="touch-btn px-3 rounded-xl text-xs font-semibold bg-[#111827] hover:bg-slate-800 text-slate-200 border border-slate-700/80 flex items-center gap-1.5 shrink-0 cursor-pointer transition">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-purple-400"></i> CSV
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+
+        <!-- SUMMARY CARDS (Grid 2 kolom di HP, 5 di Desktop) -->
+        <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
+            <div class="vault-card rounded-2xl p-3.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Email</span>
+                    <div class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                        <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                    </div>
+                </div>
+                <p id="statTotalEmails" class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-1.5">0</p>
+                <p id="statNoEmail" class="text-[10px] text-slate-400 mt-0.5 truncate">0 tanpa email</p>
+            </div>
+
+            <div class="vault-card rounded-2xl p-3.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Channel</span>
+                    <div class="w-7 h-7 rounded-lg bg-red-500/15 text-red-400 flex items-center justify-center">
+                        <i data-lucide="youtube" class="w-3.5 h-3.5"></i>
+                    </div>
+                </div>
+                <p id="statTotalChannels" class="text-xl sm:text-2xl font-extrabold text-white mt-1.5">0</p>
+                <p class="text-[10px] text-slate-400 mt-0.5 truncate">Tersimpan</p>
+            </div>
+
+            <div class="vault-card rounded-2xl p-3.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Subscriber</span>
+                    <div class="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center">
+                        <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                    </div>
+                </div>
+                <p id="statTotalSubs" class="text-xl sm:text-2xl font-extrabold text-white mt-1.5">0</p>
+                <p class="text-[10px] text-slate-400 mt-0.5 truncate">Gabungan</p>
+            </div>
+
+            <div class="vault-card rounded-2xl p-3.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Views</span>
+                    <div class="w-7 h-7 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center">
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                    </div>
+                </div>
+                <p id="statTotalViews" class="text-xl sm:text-2xl font-extrabold text-blue-400 mt-1.5">0</p>
+                <p class="text-[10px] text-slate-400 mt-0.5 truncate">Total tayang</p>
+            </div>
+
+            <div class="vault-card rounded-2xl p-3.5 col-span-2 sm:col-span-1">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Video</span>
+                    <div class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
+                        <i data-lucide="film" class="w-3.5 h-3.5"></i>
+                    </div>
+                </div>
+                <p id="statTotalVideos" class="text-xl sm:text-2xl font-extrabold text-emerald-300 mt-1.5">0</p>
+                <p class="text-[10px] text-slate-400 mt-0.5 truncate">Video publik</p>
+            </div>
+        </section>
+
+        <!-- TAB NAVIGASI SCROLLABLE -->
+        <nav class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <div class="vault-card rounded-2xl p-1 inline-flex gap-1 shrink-0 w-full sm:w-auto">
+                <button type="button" onclick="switchTab('dashboard')" id="tabBtn-dashboard" class="touch-btn flex-1 sm:flex-initial px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer bg-blue-600 text-white shadow">
+                    <i data-lucide="layers" class="w-3.5 h-3.5"></i> Dashboard
+                </button>
+                <button type="button" onclick="switchTab('analytics')" id="tabBtn-analytics" class="touch-btn flex-1 sm:flex-initial px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer text-slate-400 hover:text-white">
+                    <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i> Analitik
+                </button>
+                <button type="button" onclick="switchTab('emails')" id="tabBtn-emails" class="touch-btn flex-1 sm:flex-initial px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer text-slate-400 hover:text-white">
+                    <i data-lucide="mail-check" class="w-3.5 h-3.5"></i> Pantau Email
+                </button>
+            </div>
+        </nav>
+
+        <!-- TAB 1: DASHBOARD (DEFAULT: GRUP EMAIL DI ATAS -> CHANNEL DI BAWAH) -->
+        <section id="tab-dashboard" class="space-y-4 animate-fade">
+            <!-- Toolbar Pencarian, Filter Email, & Toggle Mode -->
+            <div class="vault-card rounded-2xl p-3 sm:p-4 space-y-3">
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <!-- Search -->
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="searchInput" oninput="renderDashboard()" placeholder="Cari email, nama channel, handle, catatan..." class="touch-btn w-full bg-[#0b0f19] border border-slate-700/80 rounded-xl pl-10 pr-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition">
+                    </div>
+
+                    <!-- Filter Email -->
+                    <select id="emailFilterSelect" onchange="onEmailFilterChange(this.value)" class="touch-btn bg-[#0b0f19] border border-slate-700/80 rounded-xl px-3 text-xs text-slate-200 focus:outline-none focus:border-blue-500 cursor-pointer sm:w-52">
+                        <option value="ALL">Semua Email</option>
+                    </select>
+
+                    <!-- Urutkan -->
+                    <select id="sortSelect" onchange="renderDashboard()" class="touch-btn bg-[#0b0f19] border border-slate-700/80 rounded-xl px-3 text-xs text-slate-200 focus:outline-none focus:border-blue-500 cursor-pointer sm:w-44">
+                        <option value="subs_desc">Subs Tertinggi</option>
+                        <option value="views_desc">Views Tertinggi</option>
+                        <option value="videos_desc">Video Terbanyak</option>
+                        <option value="name_asc">Nama (A–Z)</option>
+                    </select>
+                </div>
+
+                <!-- Baris Toggle Mode Tampilan -->
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                    <div class="inline-flex bg-[#0b0f19] border border-slate-800 rounded-xl p-1 gap-1 w-full sm:w-auto">
+                        <button type="button" onclick="setDisplayMode('grouped')" id="modeBtn-grouped" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-blue-600 text-white cursor-pointer transition">
+                            <i data-lucide="folder-kanban" class="w-3.5 h-3.5"></i> Grup Email
+                        </button>
+                        <button type="button" onclick="setDisplayMode('flat')" id="modeBtn-flat" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white cursor-pointer transition">
+                            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Semua Channel
+                        </button>
+                    </div>
+                    <span id="dashboardCountLabel" class="hidden sm:inline text-[11px] text-slate-400 shrink-0"></span>
+                </div>
+            </div>
+
+            <!-- Banner Filter Aktif -->
+            <div id="activeFilterInfo" class="hidden flex items-center justify-between gap-2 bg-blue-500/10 border border-blue-500/30 rounded-xl px-3.5 py-2.5 text-xs text-blue-200">
+                <span id="activeFilterText" class="truncate"></span>
+                <button type="button" onclick="resetFilters()" class="text-blue-300 hover:text-white font-bold underline shrink-0 cursor-pointer">Reset</button>
+            </div>
+
+            <!-- CONTAINER UTAMA: GRUP EMAIL (DEFAULT) -->
+            <div id="groupedContainer" class="space-y-5"></div>
+
+            <!-- CONTAINER ALTERNATIF: SEMUA CHANNEL -->
+            <div id="flatContainer" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+
+            <!-- EMPTY STATE -->
+            <div id="emptyState" class="hidden vault-card rounded-2xl p-10 text-center">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-400 mb-3">
+                    <i data-lucide="search-x" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-sm font-bold text-white">Tidak ada channel ditemukan</h3>
+                <p class="text-xs text-slate-400 mt-1">Ubah filter email atau kata kunci pencarian Anda.</p>
+                <button type="button" onclick="resetFilters()" class="touch-btn mt-4 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer">
+                    Tampilkan Semua
+                </button>
+            </div>
+        </section>
+
+        <!-- TAB 2: ANALITIK & PERBANDINGAN -->
+        <section id="tab-analytics" class="hidden space-y-4 animate-fade">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="vault-card rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-white">Perbandingan Subscriber</h2>
+                            <p class="text-[11px] text-slate-400">Urutan channel berdasarkan subscriber</p>
+                        </div>
+                        <i data-lucide="users" class="w-4 h-4 text-blue-400"></i>
+                    </div>
+                    <div class="relative h-72 sm:h-80">
+                        <canvas id="subsChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="vault-card rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-white">Perbandingan Total Views</h2>
+                            <p class="text-[11px] text-slate-400">Akumulasi penayangan per channel</p>
+                        </div>
+                        <i data-lucide="eye" class="w-4 h-4 text-purple-400"></i>
+                    </div>
+                    <div class="relative h-72 sm:h-80">
+                        <canvas id="viewsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: REKAP PANTAU EMAIL -->
+        <section id="tab-emails" class="hidden space-y-4 animate-fade">
+            <div class="vault-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div>
+                    <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i data-lucide="mail-check" class="w-4 h-4 text-emerald-400"></i> Rekap Akun Email Google
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Ringkasan jumlah channel dan statistik gabungan untuk setiap email.</p>
+                </div>
+                <span id="emailSummaryBadge" class="self-start sm:self-auto text-xs font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-3 py-1.5 rounded-xl">
+                    0 Email
+                </span>
+            </div>
+
+            <div id="emailsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-800/80 py-4 mt-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 text-center sm:text-left">
+            <p>YT Brangkas Monitor — Data &amp; API Key tersimpan aman secara lokal di browser Anda.</p>
+            <button type="button" onclick="resetDemoData()" class="text-slate-400 hover:text-blue-400 underline cursor-pointer py-1">
+                Muat Ulang Data Demo
+            </button>
+        </div>
+    </footer>
+
+    <!-- MODAL TAMBAH / EDIT CHANNEL -->
+    <div id="channelModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm">
+        <div class="vault-card rounded-t-3xl sm:rounded-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto custom-scroll shadow-2xl">
+            <div class="sticky top-0 bg-[#111827]/95 backdrop-blur-sm flex items-center justify-between px-5 py-4 border-b border-slate-800 z-10">
+                <h3 id="channelModalTitle" class="text-sm font-bold text-white flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-4 h-4 text-red-500"></i> Tambah Channel
+                </h3>
+                <button type="button" onclick="closeModal('channelModal')" class="w-9 h-9 rounded-xl bg-slate-800/70 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="channelForm" onsubmit="handleSaveChannel(event)" class="p-5 space-y-4">
+                <input type="hidden" id="editChannelId">
+                <input type="hidden" id="chThumbnail">
+                <input type="hidden" id="chResolvedId">
+
+                <!-- Auto-Deteksi -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-200 mb-1.5">
+                        Channel ID / Handle / URL YouTube <span class="text-red-400">*</span>
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="chIdentifier" onblur="autoDetectIfChanged()" onchange="autoDetectIfChanged()" placeholder="@GadgetIn, UC..., atau link YouTube" class="touch-btn flex-1 bg-[#0b0f19] border border-slate-700 rounded-xl px-3.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                        <button type="button" id="btnDetect" onclick="detectYouTubeChannel()" class="touch-btn px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Deteksi Otomatis
+                        </button>
+                    </div>
+                    <p id="detectStatus" class="text-[11px] text-slate-400 mt-1.5">
+                        Masukkan Channel ID (<code class="text-blue-300">UC...</code>), Handle (<code class="text-blue-300">@nama</code>), atau URL channel.
+                    </p>
+                </div>
+
+                <!-- Preview Hasil Deteksi dengan Thumbnail Bulat Asli -->
+                <div id="detectPreview" class="hidden bg-[#0b0f19] border border-emerald-500/35 rounded-2xl p-3.5">
+                    <div class="flex items-center gap-3.5">
+                        <img id="previewThumb" src="" alt="Foto Profil Channel" class="w-14 h-14 rounded-full object-cover border-2 border-emerald-500/50 bg-slate-800 shrink-0 hidden">
+                        <div id="previewAvatarFallback" class="w-14 h-14 rounded-full bg-red-500/20 border-2 border-red-500/40 flex items-center justify-center text-base font-bold text-red-300 shrink-0">YT</div>
+                        <div class="min-w-0 flex-1">
+                            <p id="previewName" class="text-sm font-bold text-white truncate">-</p>
+                            <p id="previewHandle" class="text-[11px] text-slate-400 truncate">-</p>
+                            <div class="flex flex-wrap gap-3 mt-1 text-[11px]">
+                                <span class="text-slate-300"><strong id="previewSubs" class="text-white">0</strong> Subs</span>
+                                <span class="text-slate-300"><strong id="previewViews" class="text-blue-400">0</strong> Views</span>
+                                <span class="text-slate-300"><strong id="previewVideos" class="text-emerald-400">0</strong> Video</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Email Terkait -->
+                <div>
+                    <label class="block text-xs font-semibold text-emerald-300 mb-1.5">Email Terkait / Akun Google</label>
+                    <div class="relative">
+                        <i data-lucide="mail" class="w-4 h-4 text-emerald-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="email" id="chEmail" list="emailSuggestions" placeholder="Contoh: kreator.utama@gmail.com" class="touch-btn w-full bg-[#0b0f19] border border-emerald-500/40 rounded-xl pl-10 pr-3.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
+                        <datalist id="emailSuggestions"></datalist>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-1">Channel akan otomatis dikelompokkan di bawah email ini di Dashboard.</p>
+                </div>
+
+                <!-- Nama & Handle -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Nama Channel <span class="text-red-400">*</span></label>
+                        <input type="text" id="chName" required placeholder="Otomatis terisi" class="touch-btn w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-3.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Handle</label>
+                        <input type="text" id="chHandle" placeholder="@namachannel" class="touch-btn w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-3.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <!-- Statistik -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-300 mb-1.5">Subscriber</label>
+                        <input type="number" id="chSubs" min="0" value="0" class="touch-btn w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-3 text-xs text-white focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-300 mb-1.5">Total Views</label>
+                        <input type="number" id="chViews" min="0" value="0" class="touch-btn w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-3 text-xs text-white focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-300 mb-1.5">Total Video</label>
+                        <input type="number" id="chVideos" min="0" value="0" class="touch-btn w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-3 text-xs text-white focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <!-- Kategori & Status -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Kategori</label>
+                        <select id="chCategory" class="touch-btn w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-3 text-xs text-white focus:outline-none focus:border-blue-500">
+                            <option value="Teknologi">Teknologi</option>
+                            <option value="Edukasi">Edukasi</option>
+                            <option value="Gaming">Gaming</option>
+                            <option value="Berita">Berita</option>
+                            <option value="Hiburan">Hiburan</option>
+                            <option value="Vlog">Vlog</option>
+                            <option value="Lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Status</label>
+                        <select id="chStatus" class="touch-btn w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-3 text-xs text-white focus:outline-none focus:border-blue-500">
+                            <option value="Aktif">Aktif</option>
+                            <option value="Perlu Dicek">Perlu Dicek</option>
+                            <option value="Nonaktif">Nonaktif</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Catatan -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Catatan Pribadi</label>
+                    <textarea id="chNotes" rows="2" placeholder="Catatan monetisasi, jadwal upload, atau pengingat..." class="w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"></textarea>
+                </div>
+
+                <div class="flex items-center gap-2.5 pt-3 border-t border-slate-800">
+                    <button type="button" onclick="closeModal('channelModal')" class="touch-btn flex-1 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">Batal</button>
+                    <button type="submit" class="touch-btn flex-1 rounded-xl text-xs font-bold bg-red-500 hover:bg-red-600 text-white shadow-lg shadow-red-500/20 cursor-pointer">Simpan Channel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL API KEY -->
+    <div id="apiModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm">
+        <div class="vault-card rounded-t-3xl sm:rounded-2xl w-full max-w-md shadow-2xl">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <i data-lucide="key-round" class="w-4 h-4 text-amber-400"></i> YouTube Data API v3 Key
+                </h3>
+                <button type="button" onclick="closeModal('apiModal')" class="w-9 h-9 rounded-xl bg-slate-800/70 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Masukkan API Key YouTube Data v3 (<code class="text-blue-300">AIza...</code>) agar aplikasi otomatis mengambil <strong>foto profil asli</strong>, subscriber, views, dan total video. Disimpan aman di browser Anda.
+                </p>
+                <input type="password" id="apiKeyInput" placeholder="AIzaSy..." class="touch-btn w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-3.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500">
+                <div class="flex items-center justify-between pt-2 border-t border-slate-800 gap-2">
+                    <button type="button" onclick="clearApiKey()" class="touch-btn px-3 text-xs font-semibold text-red-400 hover:text-red-300 cursor-pointer">Hapus Key</button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeModal('apiModal')" class="touch-btn px-4 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer">Tutup</button>
+                        <button type="button" onclick="saveApiKey()" class="touch-btn px-4 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Simpan</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI HAPUS -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="vault-card rounded-2xl w-full max-w-sm p-5 shadow-2xl">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center shrink-0">
+                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-white">Hapus Channel?</h3>
+                    <p id="confirmText" class="text-xs text-slate-400 mt-0.5">Tindakan ini tidak dapat dibatalkan.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 mt-5">
+                <button type="button" onclick="closeModal('confirmModal')" class="touch-btn flex-1 rounded-xl text-xs font-semibold bg-slate-800 text-slate-200 cursor-pointer">Batal</button>
+                <button type="button" id="confirmDeleteBtn" class="touch-btn flex-1 rounded-xl text-xs font-bold bg-red-500 hover:bg-red-600 text-white cursor-pointer">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toastContainer" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-xs z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- JAVASCRIPT UTAMA -->
+    <script>
+        const STORAGE_KEY = 'yt_brangkas_mobile_v4';
+        const API_KEY_STORAGE = 'yt_brangkas_api_key';
+
+        const DEMO_CHANNELS = [
+            {
+                id: 'CH_GADGETIN',
+                channelId: 'UC1dI4tO13ApuSX0QeX8pHng',
+                name: 'GadgetIn',
+                handle: '@GadgetIn',
+                thumbnail: 'https://placehold.co/160x160/1e3a8a/ffffff?text=GI',
+                email: 'kreator.utama@gmail.com',
+                category: 'Teknologi',
+                status: 'Aktif',
+                subscribers: 12900000,
+                views: 3150000000,
+                videos: 1680,
+                notes: 'Channel utama review gadget & teknologi.'
+            },
+            {
+                id: 'CH_WINDAH',
+                channelId: 'UCoIiiHof6BJ85PLuCWWyUhQ',
+                name: 'Windah Basudara',
+                handle: '@WindahBasudara',
+                thumbnail: 'https://placehold.co/160x160/581c87/ffffff?text=WB',
+                email: 'kreator.utama@gmail.com',
+                category: 'Gaming',
+                status: 'Aktif',
+                subscribers: 15800000,
+                views: 4200000000,
+                videos: 4120,
+                notes: 'Live streaming gaming harian.'
+            },
+            {
+                id: 'CH_RADIT',
+                channelId: 'UC0r2W_n_T5J5t-8zV82V90w',
+                name: 'Raditya Dika',
+                handle: '@radityadika',
+                thumbnail: 'https://placehold.co/160x160/991b1b/ffffff?text=RD',
+                email: 'kreator.utama@gmail.com',
+                category: 'Hiburan',
+                status: 'Aktif',
+                subscribers: 10500000,
+                views: 2100000000,
+                videos: 1540,
+                notes: 'Podcast, komedi, dan finansial.'
+            },
+            {
+                id: 'CH_KOKBISA',
+                channelId: 'UCu0y1C39f5P1s5y2_1t9mPA',
+                name: 'Kok Bisa?',
+                handle: '@KokBisa',
+                thumbnail: 'https://placehold.co/160x160/065f46/ffffff?text=KB',
+                email: 'media.bisnis@gmail.com',
+                category: 'Edukasi',
+                status: 'Aktif',
+                subscribers: 5900000,
+                views: 920000000,
+                videos: 840,
+                notes: 'Animasi edukasi sains dan pengetahuan umum.'
+            },
+            {
+                id: 'CH_NARASI',
+                channelId: 'UCp1v2r-Y5254Y82w03V22Vw',
+                name: 'Narasi Newsroom',
+                handle: '@NarasiNewsroom',
+                thumbnail: 'https://placehold.co/160x160/92400e/ffffff?text=NN',
+                email: 'media.bisnis@gmail.com',
+                category: 'Berita',
+                status: 'Aktif',
+                subscribers: 3200000,
+                views: 780000000,
+                videos: 2950,
+                notes: 'Berita & investigasi aktual.'
+            },
+            {
+                id: 'CH_WPU',
+                channelId: 'UCkXmLjEr95LVtGuIm3l2dPg',
+                name: 'Sandhika Galih',
+                handle: '@sandhikagalihWPU',
+                thumbnail: 'https://placehold.co/160x160/0f766e/ffffff?text=SG',
+                email: '',
+                category: 'Edukasi',
+                status: 'Perlu Dicek',
+                subscribers: 980000,
+                views: 115000000,
+                videos: 920,
+                notes: 'Tutorial pemrograman web. Belum ditautkan email.'
+            }
+        ];
+
+        let channels = [];
+        let activeTab = 'dashboard';
+        let displayMode = 'grouped'; // Default: Grup Email di atas -> Channel di bawah
+        let activeEmail = 'ALL';
+        let lastDetectedInput = '';
+        let charts = {};
+
+        // ==========================================
+        // UTILITAS
+        // ==========================================
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatNumber(num) {
+            const n = Number(num) || 0;
+            if (n >= 1000000000) return (n / 1000000000).toFixed(2).replace(/\.00$/, '') + ' M';
+            if (n >= 1000000) return (n / 1000000).toFixed(2).replace(/\.00$/, '') + ' Jt';
+            if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + ' Rb';
+            return n.toLocaleString('id-ID');
+        }
+
+        function getInitials(name) {
+            const parts = String(name || 'YT').trim().split(/\s+/);
+            if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+            return parts[0].substring(0, 2).toUpperCase();
+        }
+
+        function getApiKey() {
+            try {
+                return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function getCategoryBadge(cat) {
+            const map = {
+                'Teknologi': 'bg-blue-500/15 text-blue-300 border-blue-500/30',
+                'Edukasi': 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+                'Gaming': 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+                'Berita': 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                'Hiburan': 'bg-red-500/15 text-red-300 border-red-500/30',
+                'Vlog': 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+            };
+            return map[cat] || 'bg-slate-700/60 text-slate-300 border-slate-600/60';
+        }
+
+        function getStatusDot(status) {
+            if (status === 'Aktif') return 'bg-emerald-400';
+            if (status === 'Perlu Dicek') return 'bg-amber-400';
+            return 'bg-red-400';
+        }
+
+        function showToast(message, type) {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+                error: 'bg-red-950/95 border-red-500/40 text-red-200',
+                info: 'bg-slate-900/95 border-blue-500/40 text-blue-100'
+            };
+            toast.className = 'pointer-events-auto rounded-xl border px-4 py-3 text-xs font-medium shadow-xl backdrop-blur-md animate-fade ' + (styles[type] || styles.info);
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(function () {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(function () { toast.remove(); }, 260);
+            }, 3200);
+        }
+
+        // ==========================================
+        // STORAGE
+        // ==========================================
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        channels = parsed;
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.warn('Gagal membaca localStorage:', err);
+            }
+            channels = JSON.parse(JSON.stringify(DEMO_CHANNELS));
+            saveState();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(channels));
+            } catch (err) {
+                showToast('Gagal menyimpan data ke localStorage.', 'error');
+            }
+        }
+
+        function updateApiBadge() {
+            const badge = document.getElementById('apiStatusBadge');
+            if (!badge) return;
+            if (getApiKey()) {
+                badge.textContent = 'Live';
+                badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0';
+            } else {
+                badge.textContent = 'Demo';
+                badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0';
+            }
+        }
+
+        // ==========================================
+        // YOUTUBE DATA API v3 AUTO-DETEKSI
+        // ==========================================
+        function parseYouTubeIdentifier(input) {
+            const raw = String(input || '').trim();
+            if (!raw) return null;
+
+            const urlIdMatch = raw.match(/youtube\.com\/channel\/(UC[\w-]+)/i);
+            if (urlIdMatch) return { type: 'id', value: urlIdMatch[1] };
+
+            const urlHandleMatch = raw.match(/youtube\.com\/@([^/?#&]+)/i);
+            if (urlHandleMatch) return { type: 'handle', value: urlHandleMatch[1] };
+
+            if (/^UC[\w-]{10,}$/.test(raw)) return { type: 'id', value: raw };
+            if (raw.startsWith('@') && raw.length > 1) return { type: 'handle', value: raw.substring(1) };
+            if (/^[a-zA-Z0-9._-]{3,}$/.test(raw)) return { type: 'handle', value: raw };
+
+            return null;
+        }
+
+        async function fetchYouTubeChannelData(identifierStr, apiKey) {
+            const parsed = parseYouTubeIdentifier(identifierStr);
+            if (!parsed) throw new Error('Format Channel ID / Handle / URL tidak valid.');
+
+            const param = parsed.type === 'id'
+                ? 'id=' + encodeURIComponent(parsed.value)
+                : 'forHandle=' + encodeURIComponent(parsed.value);
+
+            const url = 'https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&' + param + '&key=' + encodeURIComponent(apiKey);
+            const res = await fetch(url);
+            const data = await res.json();
+
+            if (!res.ok) {
+                const msg = (data && data.error && data.error.message) ? data.error.message : ('HTTP Error ' + res.status);
+                throw new Error(msg);
+            }
+
+            if (!data.items || data.items.length === 0) {
+                throw new Error('Channel tidak ditemukan di YouTube Data API v3.');
+            }
+
+            const item = data.items[0];
+            const sn = item.snippet || {};
+            const st = item.statistics || {};
+            const thumbs = sn.thumbnails || {};
+            const thumbObj = thumbs.high || thumbs.medium || thumbs.default || {};
+
+            return {
+                channelId: item.id || '',
+                name: sn.title || '',
+                handle: sn.customUrl || (parsed.type === 'handle' ? '@' + parsed.value : ''),
+                thumbnail: thumbObj.url || '',
+                subscribers: Number(st.subscriberCount) || 0,
+                views: Number(st.viewCount) || 0,
+                videos: Number(st.videoCount) || 0
+            };
+        }
+
+        function setDetectStatus(html, tone) {
+            const el = document.getElementById('detectStatus');
+            if (!el) return;
+            const tones = {
+                neutral: 'text-[11px] text-slate-400 mt-1.5',
+                loading: 'text-[11px] text-blue-400 mt-1.5',
+                success: 'text-[11px] text-emerald-400 mt-1.5',
+                warn: 'text-[11px] text-amber-400 mt-1.5',
+                error: 'text-[11px] text-red-400 mt-1.5'
+            };
+            el.className = tones[tone] || tones.neutral;
+            el.innerHTML = html;
+        }
+
+        function showDetectPreview(info) {
+            const wrap = document.getElementById('detectPreview');
+            const img = document.getElementById('previewThumb');
+            const fallback = document.getElementById('previewAvatarFallback');
+            if (!wrap) return;
+
+            document.getElementById('previewName').textContent = info.name || '-';
+            document.getElementById('previewHandle').textContent = info.handle || info.channelId || '-';
+            document.getElementById('previewSubs').textContent = formatNumber(info.subscribers);
+            document.getElementById('previewViews').textContent = formatNumber(info.views);
+            document.getElementById('previewVideos').textContent = formatNumber(info.videos);
+
+            if (info.thumbnail) {
+                img.src = info.thumbnail;
+                img.onerror = function () {
+                    img.classList.add('hidden');
+                    fallback.textContent = getInitials(info.name);
+                    fallback.classList.remove('hidden');
+                };
+                img.classList.remove('hidden');
+                fallback.classList.add('hidden');
+            } else {
+                img.classList.add('hidden');
+                fallback.textContent = getInitials(info.name);
+                fallback.classList.remove('hidden');
+            }
+            wrap.classList.remove('hidden');
+        }
+
+        function autoDetectIfChanged() {
+            const val = (document.getElementById('chIdentifier').value || '').trim();
+            if (val && val !== lastDetectedInput && getApiKey()) {
+                detectYouTubeChannel();
+            }
+        }
+
+        async function detectYouTubeChannel() {
+            const rawInput = (document.getElementById('chIdentifier').value || '').trim();
+            if (!rawInput) {
+                setDetectStatus('Masukkan Channel ID, Handle (@...), atau URL terlebih dahulu.', 'warn');
+                return;
+            }
+
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                setDetectStatus('API Key belum diisi. Tekan tombol <strong>API Key</strong> di header untuk deteksi live.', 'warn');
+                showToast('Isi API Key YouTube Data v3 untuk deteksi otomatis.', 'info');
+                return;
+            }
+
+            const btn = document.getElementById('btnDetect');
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Memuat...';
+            if (window.lucide) window.lucide.createIcons();
+            setDetectStatus('Mengambil foto profil &amp; statistik asli dari YouTube...', 'loading');
+
+            try {
+                const info = await fetchYouTubeChannelData(rawInput, apiKey);
+                lastDetectedInput = rawInput;
+
+                document.getElementById('chResolvedId').value = info.channelId;
+                document.getElementById('chThumbnail').value = info.thumbnail;
+                document.getElementById('chName').value = info.name;
+                document.getElementById('chHandle').value = info.handle;
+                document.getElementById('chSubs').value = info.subscribers;
+                document.getElementById('chViews').value = info.views;
+                document.getElementById('chVideos').value = info.videos;
+
+                showDetectPreview(info);
+                setDetectStatus('Berhasil! Foto profil asli, subscriber, views, &amp; video otomatis terisi.', 'success');
+                showToast('Berhasil mendeteksi "' + info.name + '"', 'success');
+            } catch (err) {
+                setDetectStatus('Gagal mendeteksi: ' + escapeHtml(err.message), 'error');
+                showToast('Gagal deteksi: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Deteksi Otomatis';
+                if (window.lucide) window.lucide.createIcons();
+            }
+        }
+
+        async function refreshAllChannels() {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                showToast('Masukkan API Key terlebih dahulu untuk Refresh Semua.', 'info');
+                openApiModal();
+                return;
+            }
+            if (channels.length === 0) return;
+
+            const btn = document.getElementById('btnRefreshAll');
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Update...';
+            if (window.lucide) window.lucide.createIcons();
+
+            let updated = 0;
+            let failed = 0;
+
+            for (let i = 0; i < channels.length; i++) {
+                const ch = channels[i];
+                const identifier = ch.channelId || ch.handle || ch.name;
+                try {
+                    const info = await fetchYouTubeChannelData(identifier, apiKey);
+                    channels[i] = Object.assign({}, ch, {
+                        channelId: info.channelId || ch.channelId,
+                        name: info.name || ch.name,
+                        handle: info.handle || ch.handle,
+                        thumbnail: info.thumbnail || ch.thumbnail,
+                        subscribers: info.subscribers,
+                        views: info.views,
+                        videos: info.videos
+                    });
+                    updated++;
+                } catch (err) {
+                    failed++;
+                }
+            }
+
+            saveState();
+            renderAll();
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Semua';
+            if (window.lucide) window.lucide.createIcons();
+
+            showToast(updated > 0 ? ('Berhasil update ' + updated + ' channel' + (failed ? ' (' + failed + ' gagal).' : '.')) : 'Gagal memperbarui channel.', updated > 0 ? 'success' : 'error');
+        }
+
+        // ==========================================
+        // RENDER UTAMA
+        // ==========================================
+        function renderAll() {
+            try {
+                renderSummaryStats();
+                renderEmailFilterAndDatalist();
+                renderDashboard();
+                if (activeTab === 'analytics') renderAnalyticsCharts();
+                if (activeTab === 'emails') renderEmailsTab();
+                if (window.lucide) window.lucide.createIcons();
+            } catch (err) {
+                console.error('Render error:', err);
+            }
+        }
+
+        function getUniqueEmails() {
+            const set = new Set();
+            channels.forEach(function (c) {
+                const em = (c.email || '').trim().toLowerCase();
+                if (em) set.add(em);
+            });
+            return Array.from(set).sort();
+        }
+
+        function renderSummaryStats() {
+            const uniqueEmails = getUniqueEmails();
+            const noEmailCount = channels.filter(function (c) { return !(c.email || '').trim(); }).length;
+            const totalSubs = channels.reduce(function (s, c) { return s + (Number(c.subscribers) || 0); }, 0);
+            const totalViews = channels.reduce(function (s, c) { return s + (Number(c.views) || 0); }, 0);
+            const totalVideos = channels.reduce(function (s, c) { return s + (Number(c.videos) || 0); }, 0);
+
+            document.getElementById('statTotalEmails').textContent = uniqueEmails.length.toLocaleString('id-ID');
+            document.getElementById('statNoEmail').textContent = noEmailCount + ' tanpa email';
+            document.getElementById('statTotalChannels').textContent = channels.length.toLocaleString('id-ID');
+            document.getElementById('statTotalSubs').textContent = formatNumber(totalSubs);
+            document.getElementById('statTotalViews').textContent = formatNumber(totalViews);
+            document.getElementById('statTotalVideos').textContent = formatNumber(totalVideos);
+        }
+
+        function renderEmailFilterAndDatalist() {
+            const uniqueEmails = getUniqueEmails();
+            const hasEmpty = channels.some(function (c) { return !(c.email || '').trim(); });
+
+            const datalist = document.getElementById('emailSuggestions');
+            if (datalist) {
+                datalist.innerHTML = '';
+                uniqueEmails.forEach(function (em) {
+                    const opt = document.createElement('option');
+                    opt.value = em;
+                    datalist.appendChild(opt);
+                });
+            }
+
+            const sel = document.getElementById('emailFilterSelect');
+            if (sel) {
+                sel.innerHTML = '';
+                const optAll = document.createElement('option');
+                optAll.value = 'ALL';
+                optAll.textContent = 'Semua Email';
+                sel.appendChild(optAll);
+
+                uniqueEmails.forEach(function (em) {
+                    const opt = document.createElement('option');
+                    opt.value = em;
+                    opt.textContent = em;
+                    sel.appendChild(opt);
+                });
+
+                if (hasEmpty) {
+                    const optNone = document.createElement('option');
+                    optNone.value = 'NONE';
+                    optNone.textContent = 'Belum Ada Email';
+                    sel.appendChild(optNone);
+                }
+
+                const validVals = Array.from(sel.options).map(function (o) { return o.value; });
+                if (validVals.indexOf(activeEmail) === -1) activeEmail = 'ALL';
+                sel.value = activeEmail;
+            }
+        }
+
+        function onEmailFilterChange(val) {
+            activeEmail = val || 'ALL';
+            renderDashboard();
+        }
+
+        function filterByEmailFromTab(emailKey) {
+            activeEmail = emailKey;
+            displayMode = 'grouped';
+            updateModeButtons();
+            switchTab('dashboard');
+            renderEmailFilterAndDatalist();
+            renderDashboard();
+        }
+
+        function resetFilters() {
+            activeEmail = 'ALL';
+            const el = document.getElementById('searchInput');
+            if (el) el.value = '';
+            renderEmailFilterAndDatalist();
+            renderDashboard();
+        }
+
+        function setDisplayMode(mode) {
+            displayMode = mode;
+            updateModeButtons();
+            renderDashboard();
+        }
+
+        function updateModeButtons() {
+            const gBtn = document.getElementById('modeBtn-grouped');
+            const fBtn = document.getElementById('modeBtn-flat');
+            if (displayMode === 'grouped') {
+                gBtn.className = 'flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-blue-600 text-white cursor-pointer transition';
+                fBtn.className = 'flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white cursor-pointer transition';
+            } else {
+                fBtn.className = 'flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-blue-600 text-white cursor-pointer transition';
+                gBtn.className = 'flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white cursor-pointer transition';
+            }
+        }
+
+        function getFilteredChannels() {
+            const q = ((document.getElementById('searchInput') || {}).value || '').toLowerCase().trim();
+            const sortVal = (document.getElementById('sortSelect') || {}).value || 'subs_desc';
+
+            const filtered = channels.filter(function (ch) {
+                const em = (ch.email || '').trim().toLowerCase();
+                const matchEmail = activeEmail === 'ALL' || (activeEmail === 'NONE' ? !em : em === activeEmail);
+                const matchQ = !q ||
+                    (ch.name || '').toLowerCase().includes(q) ||
+                    (ch.handle || '').toLowerCase().includes(q) ||
+                    em.includes(q) ||
+                    (ch.notes || '').toLowerCase().includes(q);
+                return matchEmail && matchQ;
+            });
+
+            filtered.sort(function (a, b) {
+                if (sortVal === 'views_desc') return (Number(b.views) || 0) - (Number(a.views) || 0);
+                if (sortVal === 'videos_desc') return (Number(b.videos) || 0) - (Number(a.videos) || 0);
+                if (sortVal === 'name_asc') return String(a.name || '').localeCompare(String(b.name || ''));
+                return (Number(b.subscribers) || 0) - (Number(a.subscribers) || 0);
+            });
+
+            return filtered;
+        }
+
+        function buildAvatarElement(ch, sizeClasses) {
+            const initials = escapeHtml(getInitials(ch.name));
+            const fallbackHtml = '<div class="' + sizeClasses + ' rounded-full bg-gradient-to-br from-blue-600 to-purple-700 border-2 border-slate-700 flex items-center justify-center text-sm font-extrabold text-white shrink-0">' + initials + '</div>';
+            if (!ch.thumbnail) return fallbackHtml;
+
+            return '<div class="relative ' + sizeClasses + ' shrink-0">' +
+                '<img src="' + escapeHtml(ch.thumbnail) + '" alt="' + escapeHtml(ch.name) + '" loading="lazy" class="w-full h-full rounded-full object-cover border-2 border-slate-700/90 bg-slate-800 shadow-md" onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';">' +
+                '<div style="display:none" class="w-full h-full rounded-full bg-gradient-to-br from-blue-600 to-purple-700 border-2 border-slate-700 items-center justify-center text-sm font-extrabold text-white">' + initials + '</div>' +
+                '<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-[#111827] ' + getStatusDot(ch.status) + '" title="' + escapeHtml(ch.status || 'Aktif') + '"></span>' +
+            '</div>';
+        }
+
+        function createChannelCardHtml(ch, showEmailPill) {
+            const emailText = (ch.email || '').trim();
+            const emailPill = showEmailPill
+                ? '<div class="mt-2"><span class="inline-flex items-center gap-1 text-[10px] text-slate-300 bg-[#0b0f19] border border-slate-700/80 px-2 py-0.5 rounded-full max-w-full"><i data-lucide="mail" class="w-3 h-3 text-emerald-400 shrink-0"></i><span class="truncate">' + escapeHtml(emailText || 'Belum Ada Email') + '</span></span></div>'
+                : '';
+
+            return '<article class="vault-card vault-card-interactive rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition">' +
+                '<div class="flex items-center gap-3.5 min-w-0">' +
+                    buildAvatarElement(ch, 'w-14 h-14') +
+                    '<div class="min-w-0 flex-1">' +
+                        '<h3 class="text-sm font-bold text-white truncate leading-tight">' + escapeHtml(ch.name) + '</h3>' +
+                        '<p class="text-[11px] text-slate-400 truncate mt-0.5">' + escapeHtml(ch.handle || ch.channelId || '-') + '</p>' +
+                        '<div class="flex items-center gap-1.5 mt-1.5">' +
+                            '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md border ' + getCategoryBadge(ch.category) + '">' + escapeHtml(ch.category || 'Lainnya') + '</span>' +
+                        '</div>' +
+                        emailPill +
+                    '</div>' +
+                '</div>' +
+
+                '<div class="grid grid-cols-3 gap-1.5 bg-[#0b0f19] rounded-xl p-2.5 border border-slate-800/90 text-center">' +
+                    '<div><p class="text-[9px] font-semibold text-slate-400 uppercase tracking-wide">Subs</p><p class="text-xs font-extrabold text-white mt-0.5">' + formatNumber(ch.subscribers) + '</p></div>' +
+                    '<div class="border-x border-slate-800"><p class="text-[9px] font-semibold text-slate-400 uppercase tracking-wide">Views</p><p class="text-xs font-extrabold text-blue-400 mt-0.5">' + formatNumber(ch.views) + '</p></div>' +
+                    '<div><p class="text-[9px] font-semibold text-slate-400 uppercase tracking-wide">Video</p><p class="text-xs font-extrabold text-emerald-400 mt-0.5">' + formatNumber(ch.videos) + '</p></div>' +
+                '</div>' +
+
+                (ch.notes ? '<p class="text-[11px] text-slate-400 line-clamp-1">' + escapeHtml(ch.notes) + '</p>' : '') +
+
+                '<div class="flex items-center gap-2 pt-1">' +
+                    '<button type="button" data-edit="' + escapeHtml(ch.id) + '" class="btn-edit flex-1 min-h-[38px] rounded-xl bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit</button>' +
+                    '<button type="button" data-del="' + escapeHtml(ch.id) + '" class="btn-del min-h-[38px] px-3.5 rounded-xl bg-slate-800 hover:bg-red-500 text-slate-300 hover:text-white text-xs font-semibold flex items-center justify-center transition cursor-pointer" aria-label="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>' +
+                '</div>' +
+            '</article>';
+        }
+
+        function bindCardActions(container) {
+            container.querySelectorAll('.btn-edit').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    openEditChannelModal(this.getAttribute('data-edit'));
+                });
+            });
+            container.querySelectorAll('.btn-del').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    askDeleteChannel(this.getAttribute('data-del'));
+                });
+            });
+        }
+
+        function renderDashboard() {
+            const list = getFilteredChannels();
+            const groupedEl = document.getElementById('groupedContainer');
+            const flatEl = document.getElementById('flatContainer');
+            const emptyEl = document.getElementById('emptyState');
+            const infoBar = document.getElementById('activeFilterInfo');
+            const infoText = document.getElementById('activeFilterText');
+            const countLabel = document.getElementById('dashboardCountLabel');
+
+            if (countLabel) countLabel.textContent = list.length + ' Channel ditampilkan';
+
+            if (activeEmail !== 'ALL') {
+                const label = activeEmail === 'NONE' ? 'Belum Ada Email' : activeEmail;
+                infoText.textContent = 'Filter Email: ' + label + ' (' + list.length + ' channel)';
+                infoBar.classList.remove('hidden');
+            } else {
+                infoBar.classList.add('hidden');
+            }
+
+            if (list.length === 0) {
+                groupedEl.classList.add('hidden');
+                flatEl.classList.add('hidden');
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            if (displayMode === 'grouped') {
+                flatEl.classList.add('hidden');
+                groupedEl.classList.remove('hidden');
+                groupedEl.innerHTML = '';
+
+                // Kelompokkan berdasarkan email
+                const groups = {};
+                list.forEach(function (ch) {
+                    const em = (ch.email || '').trim().toLowerCase();
+                    const key = em || 'NONE';
+                    if (!groups[key]) {
+                        groups[key] = {
+                            key: key,
+                            label: em || 'Belum Ada Email Terkait',
+                            isNone: !em,
+                            channels: [],
+                            totalSubs: 0,
+                            totalViews: 0,
+                            totalVideos: 0
+                        };
+                    }
+                    groups[key].channels.push(ch);
+                    groups[key].totalSubs += Number(ch.subscribers) || 0;
+                    groups[key].totalViews += Number(ch.views) || 0;
+                    groups[key].totalVideos += Number(ch.videos) || 0;
+                });
+
+                const sortedGroups = Object.values(groups).sort(function (a, b) {
+                    if (a.isNone) return 1;
+                    if (b.isNone) return -1;
+                    return b.channels.length - a.channels.length || b.totalSubs - a.totalSubs;
+                });
+
+                sortedGroups.forEach(function (g) {
+                    const section = document.createElement('section');
+                    section.className = 'space-y-3';
+
+                    const cardsHtml = g.channels.map(function (ch) {
+                        return createChannelCardHtml(ch, false);
+                    }).join('');
+
+                    section.innerHTML =
+                        '<!-- HEADER EMAIL DI ATAS -->' +
+                        '<div class="email-group-header rounded-2xl p-3.5 sm:p-4 shadow-lg">' +
+                            '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">' +
+                                '<div class="flex items-center gap-3 min-w-0">' +
+                                    '<div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ' + (g.isNone ? 'bg-slate-800 border border-slate-700 text-slate-400' : 'bg-emerald-500/15 border border-emerald-500/35 text-emerald-400') + '">' +
+                                        '<i data-lucide="' + (g.isNone ? 'mail-question' : 'mail') + '" class="w-5 h-5"></i>' +
+                                    '</div>' +
+                                    '<div class="min-w-0">' +
+                                        '<h2 class="text-sm sm:text-base font-extrabold text-white truncate">' + escapeHtml(g.label) + '</h2>' +
+                                        '<p class="text-[11px] text-slate-400 mt-0.5">' + (g.isNone ? 'Segera tautkan akun Google email' : 'Akun Google Pemilik Channel') + '</p>' +
+                                    '</div>' +
+                                '</div>' +
+                                '<span class="self-start sm:self-auto text-[11px] font-bold px-3 py-1 rounded-full shrink-0 ' + (g.isNone ? 'bg-slate-800 text-slate-300 border border-slate-700' : 'bg-blue-500/20 text-blue-300 border border-blue-500/35') + '">' +
+                                    g.channels.length + ' Channel' +
+                                '</span>' +
+                            '</div>' +
+
+                            '<div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-700/60 text-center sm:text-left">' +
+                                '<div><span class="text-[10px] text-slate-400 uppercase font-semibold">Total Subs</span><p class="text-xs sm:text-sm font-extrabold text-white">' + formatNumber(g.totalSubs) + '</p></div>' +
+                                '<div><span class="text-[10px] text-slate-400 uppercase font-semibold">Total Views</span><p class="text-xs sm:text-sm font-extrabold text-blue-400">' + formatNumber(g.totalViews) + '</p></div>' +
+                                '<div><span class="text-[10px] text-slate-400 uppercase font-semibold">Total Video</span><p class="text-xs sm:text-sm font-extrabold text-emerald-400">' + formatNumber(g.totalVideos) + '</p></div>' +
+                            '</div>' +
+                        '</div>' +
+
+                        '<!-- DAFTAR CHANNEL DI BAWAH EMAIL -->' +
+                        '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pl-0 sm:pl-2">' +
+                            cardsHtml +
+                        '</div>';
+
+                    groupedEl.appendChild(section);
+                });
+
+                bindCardActions(groupedEl);
+            } else {
+                groupedEl.classList.add('hidden');
+                flatEl.classList.remove('hidden');
+                flatEl.innerHTML = list.map(function (ch) {
+                    return createChannelCardHtml(ch, true);
+                }).join('');
+                bindCardActions(flatEl);
+            }
+
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        // ==========================================
+        // TAB REKAP PANTAU EMAIL
+        // ==========================================
+        function renderEmailsTab() {
+            const groups = {};
+            channels.forEach(function (ch) {
+                const rawEmail = (ch.email || '').trim().toLowerCase();
+                const key = rawEmail || 'NONE';
+                if (!groups[key]) {
+                    groups[key] = { key: key, label: rawEmail || 'Belum Ada Email', channels: [], totalSubs: 0, totalViews: 0, totalVideos: 0 };
+                }
+                groups[key].channels.push(ch);
+                groups[key].totalSubs += Number(ch.subscribers) || 0;
+                groups[key].totalViews += Number(ch.views) || 0;
+                groups[key].totalVideos += Number(ch.videos) || 0;
+            });
+
+            const list = Object.values(groups).sort(function (a, b) {
+                if (a.key === 'NONE') return 1;
+                if (b.key === 'NONE') return -1;
+                return b.channels.length - a.channels.length || b.totalSubs - a.totalSubs;
+            });
+
+            const registeredCount = list.filter(function (g) { return g.key !== 'NONE'; }).length;
+            document.getElementById('emailSummaryBadge').textContent = registeredCount + ' Email Terdaftar';
+
+            const grid = document.getElementById('emailsGrid');
+            grid.innerHTML = '';
+
+            list.forEach(function (g) {
+                const isNone = g.key === 'NONE';
+                const card = document.createElement('article');
+                card.className = 'vault-card rounded-2xl p-4 flex flex-col justify-between gap-3.5';
+
+                const thumbs = g.channels.slice(0, 5).map(function (c) {
+                    return buildAvatarElement(c, 'w-8 h-8 -ml-2 first:ml-0');
+                }).join('');
+
+                card.innerHTML =
+                    '<div>' +
+                        '<div class="flex items-start justify-between gap-2">' +
+                            '<div class="min-w-0">' +
+                                '<h3 class="text-sm font-bold text-white truncate">' + escapeHtml(g.label) + '</h3>' +
+                                '<p class="text-[11px] text-slate-400 mt-0.5">' + g.channels.length + ' Channel terhubung</p>' +
+                            '</div>' +
+                            '<span class="text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0 ' + (isNone ? 'bg-slate-800 text-slate-300' : 'bg-blue-500/20 text-blue-300 border border-blue-500/30') + '">' + g.channels.length + '</span>' +
+                        '</div>' +
+
+                        '<div class="flex items-center mt-3 pl-2">' + thumbs + (g.channels.length > 5 ? '<span class="ml-2 text-[10px] font-semibold text-slate-400">+' + (g.channels.length - 5) + '</span>' : '') + '</div>' +
+
+                        '<div class="grid grid-cols-3 gap-2 mt-3 bg-[#0b0f19] rounded-xl p-2.5 border border-slate-800 text-center">' +
+                            '<div><p class="text-[9px] text-slate-400 uppercase">Subs</p><p class="text-xs font-bold text-white mt-0.5">' + formatNumber(g.totalSubs) + '</p></div>' +
+                            '<div class="border-x border-slate-800"><p class="text-[9px] text-slate-400 uppercase">Views</p><p class="text-xs font-bold text-blue-400 mt-0.5">' + formatNumber(g.totalViews) + '</p></div>' +
+                            '<div><p class="text-[9px] text-slate-400 uppercase">Video</p><p class="text-xs font-bold text-emerald-400 mt-0.5">' + formatNumber(g.totalVideos) + '</p></div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<button type="button" data-filter-email="' + escapeHtml(g.key) + '" class="btn-filter-email touch-btn w-full rounded-xl bg-blue-600/15 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"><i data-lucide="filter" class="w-3.5 h-3.5"></i> Lihat di Dashboard</button>';
+
+                grid.appendChild(card);
+            });
+
+            grid.querySelectorAll('.btn-filter-email').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    filterByEmailFromTab(this.getAttribute('data-filter-email'));
+                });
+            });
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        // ==========================================
+        // CHART.JS
+        // ==========================================
+        function destroyChart(key) {
+            if (charts[key]) {
+                try { charts[key].destroy(); } catch (e) {}
+                delete charts[key];
+            }
+        }
+
+        function renderAnalyticsCharts() {
+            if (!window.Chart) return;
+            const sorted = channels.slice().sort(function (a, b) { return (Number(b.subscribers) || 0) - (Number(a.subscribers) || 0); });
+            const labels = sorted.map(function (c) { return c.name; });
+
+            destroyChart('subs');
+            charts.subs = new Chart(document.getElementById('subsChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Subscriber',
+                        data: sorted.map(function (c) { return Number(c.subscribers) || 0; }),
+                        backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                        borderColor: '#3b82f6',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
+                        y: { ticks: { color: '#94a3b8', font: { size: 10 }, callback: function (v) { return formatNumber(v); } }, grid: { color: 'rgba(148,163,184,0.1)' } }
+                    }
+                }
+            });
+
+            destroyChart('views');
+            charts.views = new Chart(document.getElementById('viewsChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Total Views',
+                        data: sorted.map(function (c) { return Number(c.views) || 0; }),
+                        backgroundColor: 'rgba(139, 92, 246, 0.8)',
+                        borderColor: '#8b5cf6',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
+                        y: { ticks: { color: '#94a3b8', font: { size: 10 }, callback: function (v) { return formatNumber(v); } }, grid: { color: 'rgba(148,163,184,0.1)' } }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // TAB & MODAL
+        // ==========================================
+        function switchTab(tab) {
+            activeTab = tab;
+            ['dashboard', 'analytics', 'emails'].forEach(function (t) {
+                document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+                document.getElementById('tabBtn-' + t).className = (t === tab)
+                    ? 'touch-btn flex-1 sm:flex-initial px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer bg-blue-600 text-white shadow'
+                    : 'touch-btn flex-1 sm:flex-initial px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer text-slate-400 hover:text-white';
+            });
+            if (tab === 'analytics') renderAnalyticsCharts();
+            if (tab === 'emails') renderEmailsTab();
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        }
+
+        function openAddChannelModal() {
+            document.getElementById('channelForm').reset();
+            document.getElementById('editChannelId').value = '';
+            document.getElementById('chThumbnail').value = '';
+            document.getElementById('chResolvedId').value = '';
+            document.getElementById('detectPreview').classList.add('hidden');
+            lastDetectedInput = '';
+            setDetectStatus('Masukkan Channel ID (<code class="text-blue-300">UC...</code>), Handle (<code class="text-blue-300">@nama</code>), atau URL channel.', 'neutral');
+            document.getElementById('channelModalTitle').innerHTML = '<i data-lucide="plus-circle" class="w-4 h-4 text-red-500"></i> Tambah Channel';
+            document.getElementById('channelModal').classList.remove('hidden');
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function openEditChannelModal(id) {
+            const ch = channels.find(function (c) { return c.id === id; });
+            if (!ch) return;
+            document.getElementById('editChannelId').value = ch.id;
+            document.getElementById('chIdentifier').value = ch.channelId || ch.handle || '';
+            document.getElementById('chResolvedId').value = ch.channelId || '';
+            document.getElementById('chThumbnail').value = ch.thumbnail || '';
+            document.getElementById('chName').value = ch.name || '';
+            document.getElementById('chHandle').value = ch.handle || '';
+            document.getElementById('chSubs').value = ch.subscribers || 0;
+            document.getElementById('chViews').value = ch.views || 0;
+            document.getElementById('chVideos').value = ch.videos || 0;
+            document.getElementById('chEmail').value = ch.email || '';
+            document.getElementById('chCategory').value = ch.category || 'Teknologi';
+            document.getElementById('chStatus').value = ch.status || 'Aktif';
+            document.getElementById('chNotes').value = ch.notes || '';
+            lastDetectedInput = document.getElementById('chIdentifier').value;
+
+            showDetectPreview(ch);
+            setDetectStatus('Tekan <strong>Deteksi Otomatis</strong> untuk memperbarui foto profil &amp; statistik asli.', 'neutral');
+            document.getElementById('channelModalTitle').innerHTML = '<i data-lucide="pencil" class="w-4 h-4 text-blue-400"></i> Edit Channel';
+            document.getElementById('channelModal').classList.remove('hidden');
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function handleSaveChannel(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editChannelId').value;
+            const rawIdentifier = document.getElementById('chIdentifier').value.trim();
+            const resolvedId = document.getElementById('chResolvedId').value.trim();
+            const name = document.getElementById('chName').value.trim();
+            if (!name) {
+                showToast('Nama channel wajib diisi.', 'error');
+                return;
+            }
+
+            const payload = {
+                channelId: resolvedId || (/^UC[\w-]{10,}$/.test(rawIdentifier) ? rawIdentifier : ''),
+                name: name,
+                handle: document.getElementById('chHandle').value.trim() || rawIdentifier,
+                thumbnail: document.getElementById('chThumbnail').value.trim(),
+                email: document.getElementById('chEmail').value.trim().toLowerCase(),
+                category: document.getElementById('chCategory').value,
+                status: document.getElementById('chStatus').value,
+                subscribers: Number(document.getElementById('chSubs').value) || 0,
+                views: Number(document.getElementById('chViews').value) || 0,
+                videos: Number(document.getElementById('chVideos').value) || 0,
+                notes: document.getElementById('chNotes').value.trim()
+            };
+
+            if (editId) {
+                const idx = channels.findIndex(function (c) { return c.id === editId; });
+                if (idx > -1) {
+                    channels[idx] = Object.assign({}, channels[idx], payload);
+                    showToast('Channel berhasil diperbarui.', 'success');
+                }
+            } else {
+                channels.unshift(Object.assign({ id: 'CH_' + Date.now() }, payload));
+                showToast('Channel berhasil ditambahkan.', 'success');
+            }
+
+            saveState();
+            renderAll();
+            closeModal('channelModal');
+        }
+
+        function askDeleteChannel(id) {
+            const ch = channels.find(function (c) { return c.id === id; });
+            if (!ch) return;
+            document.getElementById('confirmText').textContent = 'Channel "' + ch.name + '" akan dihapus.';
+            document.getElementById('confirmDeleteBtn').onclick = function () {
+                channels = channels.filter(function (c) { return c.id !== id; });
+                saveState();
+                renderAll();
+                closeModal('confirmModal');
+                showToast('Channel berhasil dihapus.', 'info');
+            };
+            document.getElementById('confirmModal').classList.remove('hidden');
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function openApiModal() {
+            document.getElementById('apiKeyInput').value = getApiKey();
+            document.getElementById('apiModal').classList.remove('hidden');
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function saveApiKey() {
+            const key = document.getElementById('apiKeyInput').value.trim();
+            try {
+                localStorage.setItem(API_KEY_STORAGE, key);
+                updateApiBadge();
+                closeModal('apiModal');
+                showToast(key ? 'API Key tersimpan! Mode Live aktif.' : 'API Key dikosongkan (Demo).', 'success');
+            } catch (e) {
+                showToast('Gagal menyimpan API Key.', 'error');
+            }
+        }
+
+        function clearApiKey() {
+            try {
+                localStorage.removeItem(API_KEY_STORAGE);
+                document.getElementById('apiKeyInput').value = '';
+                updateApiBadge();
+                closeModal('apiModal');
+                showToast('API Key dihapus.', 'info');
+            } catch (e) {}
+        }
+
+        function resetDemoData() {
+            channels = JSON.parse(JSON.stringify(DEMO_CHANNELS));
+            saveState();
+            resetFilters();
+            renderAll();
+            showToast('Data demo berhasil dimuat ulang.', 'success');
+        }
+
+        // ==========================================
+        // EXPORT & IMPORT
+        // ==========================================
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportJSON() {
+            downloadFile(JSON.stringify(channels, null, 2), 'yt-brangkas-backup.json', 'application/json');
+            showToast('Backup JSON berhasil diunduh.', 'success');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!Array.isArray(parsed)) throw new Error('Invalid JSON');
+                    channels = parsed.map(function (c, i) {
+                        return {
+                            id: c.id || ('CH_IMP_' + Date.now() + '_' + i),
+                            channelId: String(c.channelId || ''),
+                            name: String(c.name || 'Channel'),
+                            handle: String(c.handle || ''),
+                            thumbnail: String(c.thumbnail || ''),
+                            email: String(c.email || '').trim().toLowerCase(),
+                            category: String(c.category || 'Lainnya'),
+                            status: String(c.status || 'Aktif'),
+                            subscribers: Number(c.subscribers) || 0,
+                            views: Number(c.views) || 0,
+                            videos: Number(c.videos) || 0,
+                            notes: String(c.notes || '')
+                        };
+                    });
+                    saveState();
+                    renderAll();
+                    showToast('Berhasil impor ' + channels.length + ' channel.', 'success');
+                } catch (err) {
+                    showToast('File JSON tidak valid.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function csvSafe(val) {
+            return '"' + String(val || '').replace(/"/g, '""') + '"';
+        }
+
+        function exportCSV() {
+            const headers = ['Nama Channel', 'Channel ID', 'Handle', 'Email Terkait', 'Thumbnail URL', 'Kategori', 'Status', 'Subscriber', 'Total Views', 'Total Video', 'Catatan'];
+            const rows = channels.map(function (c) {
+                return [
+                    csvSafe(c.name),
+                    csvSafe(c.channelId || ''),
+                    csvSafe(c.handle || ''),
+                    csvSafe(c.email || ''),
+                    csvSafe(c.thumbnail || ''),
+                    csvSafe(c.category || ''),
+                    csvSafe(c.status || ''),
+                    Number(c.subscribers) || 0,
+                    Number(c.views) || 0,
+                    Number(c.videos) || 0,
+                    csvSafe(c.notes || '')
+                ].join(',');
+            });
+            downloadFile(headers.join(',') + '\n' + rows.join('\n'), 'yt-brangkas-laporan.csv', 'text/csv;charset=utf-8;');
+            showToast('Laporan CSV berhasil diunduh.', 'success');
+        }
+
+        // INIT
+        document.addEventListener('DOMContentLoaded', function () {
+            loadState();
+            updateApiBadge();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
